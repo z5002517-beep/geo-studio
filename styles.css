@@ -516,7 +516,7 @@ html[data-theme="dark"] .sc-close { background: rgba(15, 23, 42, 0.85); color: #
   .side-panel {
     position: absolute; left: 0; right: 0; top: auto; bottom: 0; width: auto;
     max-height: 50dvh; border-radius: 16px 16px 0 0; border-bottom: none;
-    padding: 4px 14px calc(16px + env(safe-area-inset-bottom));
+    padding: 4px 14px calc(60px + env(safe-area-inset-bottom));
     transform: translateY(105%); transition: transform .24s ease; z-index: 24;
     box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.16);
   }
