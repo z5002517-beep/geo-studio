@@ -85,6 +85,8 @@ apps/geo-studio/
 
 ## 검증
 
+- 라이브(https://geo-studio-yonsei.netlify.app) 대상 Playwright E2E **52/52 통과** 및 콘솔/페이지 오류 0건, 브라우저 도구로 라이브 화면 직접 확인.
+- 스크린샷(`screenshots/`): `01-analysis-2021.png`·`02-analysis-2023-arcs.png`(데이터 분석 아크·타임라인), `03-briefing-beijing.png`·`04-briefing-gyodong.png`(브리핑 패널·위키 요약), `05-workspace-draw.png`(그리기·측정·경량화), `06-story-gyodong.png`·`09-live-story-hyanggyo.png`(스토리 발표·사진), `07-analysis-dark.png`(다크), `08-live-briefing-pyongyang.png`(라이브 평양 브리핑), `10~12-mobile-*.png`(모바일 390×844).
 - 로컬 Playwright(headless Chromium) E2E **52/52 통과**: 탭 전환, 타임라인 재생·슬라이더·차트, 레이어 3종, 샘플 2종, 브리핑(베이징·평양·교동도 위키 요약·사진), 검색(평양·뉴욕), 점·선·다각형 그리기와 km/km² 측정, 꼭짓점 핸들, 직선 거리, GeoJSON 단순화(−86% 등)와 다운로드, 작업 JSON 내보내기, 스토리 카드·다음·재생·추가·삭제, 테마 전환, 표 붙여넣기(흐름·지점 두 형식), 키 모달 저장 — 콘솔/페이지 오류 0건.
 - 모바일(390×844) 스모크 테스트: 레이아웃·지도·타임라인·스토리 카드 확인.
 
