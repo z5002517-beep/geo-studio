@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="한반도·국제정치 분석 지도 스튜디오 — 데이터 시각화(아크·버블·히트맵·타임라인), 경계·메모 그리기와 GeoJSON 경량화, 스토리 발표를 하나로 담은 한국어 연구·수업용 웹앱.">
+  <title>한반도·국제정치 분석 지도 스튜디오</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="16" cy="16" rx="6" ry="14" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 16h28M5.5 9h21M5.5 23h21" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1>한반도·국제정치 분석 지도 스튜디오</h1>
+        <span class="brand-sub">v1 · 연구·수업용 · 지도 시각화 / 그리기·메모 / 스토리 발표</span>
+      </div>
+    </div>
+
+    <nav id="tabs" role="tablist" aria-label="모드 전환">
+      <button type="button" role="tab" class="tab active" data-tab="analysis" aria-selected="true">① 데이터 분석</button>
+      <button type="button" role="tab" class="tab" data-tab="workspace" aria-selected="false">② 경계·메모·그리기</button>
+      <button type="button" role="tab" class="tab" data-tab="story" aria-selected="false">③ 스토리 발표</button>
+    </nav>
+
+    <div class="top-actions">
+      <div class="search-wrap">
+        <span class="search-ico" aria-hidden="true">⌕</span>
+        <input id="placeSearch" type="search" placeholder="도시·지명 검색 (예: 베이징, 평양, 뉴욕)" autocomplete="off" aria-label="도시·지명 검색">
+        <div id="searchResults" class="search-results hidden" role="listbox"></div>
+      </div>
+      <button type="button" id="btnKeys" class="icon-btn" title="공공데이터포털(data.go.kr) 연동 설정">⚙ 데이터 연동</button>
+      <button type="button" id="btnTheme" class="icon-btn" title="라이트/다크 전환" aria-label="라이트/다크 전환">◐</button>
+    </div>
+  </header>
+
+  <main id="app" data-tab="analysis">
+    <div id="map" aria-label="지도"></div>
+
+    <div id="dataRibbon" class="data-ribbon hidden" role="status"></div>
+
+    <div id="mapToolbar">
+      <button type="button" id="btnHubToggle" class="map-tool active" title="핵심 거점 15곳 표시/숨김">◎ 핵심 거점</button>
+      <button type="button" id="btnResetView" class="map-tool" title="기본 화면으로">⟲ 기본 화면</button>
+    </div>
+
+    <!-- ① 데이터 분석 -->
+    <aside id="panel-analysis" class="side-panel tab-panel" aria-label="데이터 분석 패널">
+      <div class="panel-head">
+        <h2>데이터 분석</h2>
+        <span class="panel-sub">Kepler 스타일 · 시기별 변화</span>
+      </div>
+
+      <section class="p-sec">
+        <label class="field-label" for="sampleSelect">기본 샘플 데이터</label>
+        <select id="sampleSelect" class="select"></select>
+        <div id="dataBadgeRow" class="badge-row"></div>
+        <p id="dataNote" class="p-note"></p>
+      </section>
+
+      <section class="p-sec">
+        <div class="field-label">내 데이터 불러오기</div>
+        <div class="btn-row">
+          <label class="btn file-btn">CSV·엑셀 업로드<input type="file" id="fileInput" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></label>
+          <button type="button" id="btnPaste" class="btn">표 붙여넣기</button>
+        </div>
+        <p class="p-note">열 이름 예: <code>연도, 출발, 도착, 값</code> · <code>연도, 장소, 위도, 경도, 값</code>.<br>지명은 내장 좌표 사전(도시·국가)으로 자동 매칭됩니다.</p>
+        <div id="uploadStatus" class="status-msg hidden" role="status"></div>
+      </section>
+
+      <section class="p-sec">
+        <div class="field-label">레이어 유형</div>
+        <div class="seg" id="layerSeg" role="group" aria-label="레이어 유형">
+          <button type="button" class="seg-btn active" data-layer="arcs">흐름선(아크)</button>
+          <button type="button" class="seg-btn" data-layer="bubbles">버블(원 크기)</button>
+          <button type="button" class="seg-btn" data-layer="heatmap">히트맵</button>
+        </div>
+        <p id="layerHint" class="p-note"></p>
+      </section>
+
+      <section class="p-sec">
+        <div class="field-label">범례 <span id="legendUnit" class="muted"></span></div>
+        <div class="legend-bar"><span id="legendMin">0</span><div class="legend-grad"></div><span id="legendMax">0</span></div>
+        <div id="legendItems" class="legend-items"></div>
+      </section>
+
+      <section class="p-sec">
+        <div class="field-label">현재 시기 요약</div>
+        <div id="periodSummary" class="period-summary"></div>
+      </section>
+    </aside>
+
+    <!-- ② 경계·메모·그리기 -->
+    <aside id="panel-workspace" class="side-panel tab-panel hidden" aria-label="경계·메모·그리기 패널">
+      <div class="panel-head">
+        <h2>경계·메모·그리기</h2>
+        <span class="panel-sub">Mapshaper + 메모장</span>
+      </div>
+
+      <section class="p-sec">
+        <div class="field-label">그리기 도구</div>
+        <div id="wsTools" class="tool-grid" role="group" aria-label="그리기 도구">
+          <button type="button" class="tool-btn active" data-tool="select">↖ 선택·이동</button>
+          <button type="button" class="tool-btn" data-tool="point">● 점(메모 핀)</button>
+          <button type="button" class="tool-btn" data-tool="line">╱ 선(경로·국경)</button>
+          <button type="button" class="tool-btn" data-tool="polygon">▰ 다각형(구역)</button>
+          <button type="button" class="tool-btn" data-tool="measure">↔ 직선 거리</button>
+        </div>
+        <div id="wsDrawActions" class="btn-row hidden">
+          <button type="button" id="btnDrawFinish" class="btn primary">✓ 완료</button>
+          <button type="button" id="btnDrawCancel" class="btn">취소</button>
+        </div>
+        <p id="wsHint" class="p-note"></p>
+        <div id="wsMeasureInfo" class="measure-info hidden"></div>
+      </section>
+
+      <section class="p-sec">
+        <div class="field-label">내 작업 <span id="wsCount" class="muted">0</span></div>
+        <div id="wsList" class="ws-list"></div>
+        <p id="wsEmpty" class="empty-note">지도에서 요소를 클릭하거나 새로 그려 보세요.</p>
+      </section>
+
+      <section class="p-sec hidden" id="wsEditor">
+        <div class="field-label">선택 항목 편집 <span id="wsKindBadge" class="badge badge-kind"></span></div>
+        <label class="in-label" for="wsName">이름</label>
+        <input id="wsName" class="input" type="text" placeholder="예: 교동–연백 가상 연결선">
+        <label class="in-label" for="wsMemo">메모</label>
+        <textarea id="wsMemo" class="input" rows="3" placeholder="관찰 내용·해석·질문을 적어 두세요"></textarea>
+        <div class="two-col">
+          <div>
+            <label class="in-label" for="wsSource">출처</label>
+            <input id="wsSource" class="input" type="text" placeholder="자료·링크">
+          </div>
+          <div>
+            <label class="in-label" for="wsDate">날짜</label>
+            <input id="wsDate" class="input" type="date">
+          </div>
+        </div>
+        <div id="wsMeasure" class="measure-info"></div>
+        <div id="wsCoord" class="coord-text"></div>
+        <div class="btn-row">
+          <button type="button" id="wsFly" class="btn">지도에서 보기</button>
+          <button type="button" id="wsDelete" class="btn danger">삭제</button>
+        </div>
+        <p class="p-note">선택한 요소의 꼭짓점(주황 점)을 끌어 위치를 옮길 수 있습니다.</p>
+      </section>
+
+      <section class="p-sec">
+        <div class="field-label">내 작업 저장·내보내기</div>
+        <p class="p-note">그린 점·선·구역은 이 브라우저에 자동 저장됩니다. <span id="wsSaved" class="saved-note"></span></p>
+        <div class="btn-row">
+          <button type="button" id="btnWsExport" class="btn">JSON 내보내기</button>
+          <label class="btn file-btn">JSON 가져오기<input type="file" id="wsImportInput" accept=".json,.geojson,application/json,application/geo+json" hidden></label>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btnWsClear" class="btn danger">전체 지우기</button>
+        </div>
+        <p id="wsImportMsg" class="p-note"></p>
+      </section>
+
+      <section class="p-sec">
+        <div class="field-label">GeoJSON 경계 경량화 <span class="muted">(Mapshaper 역할)</span></div>
+        <p class="p-note">경계 GeoJSON을 올리고 단순화 강도를 조절하면 꼭짓점 수와 용량 감소율을 보여 주고 경량 파일을 내려받을 수 있습니다.</p>
+        <label class="btn file-btn full">GeoJSON 파일 올리기<input type="file" id="gjFile" accept=".geojson,.json,application/geo+json,application/json" hidden></label>
+        <div id="gjInfo" class="gj-info"><p class="empty-note">아직 올린 GeoJSON 파일이 없습니다.</p></div>
+        <label class="in-label" for="gjSlider">단순화 강도 <span id="gjSliderVal" class="muted"></span></label>
+        <input type="range" id="gjSlider" class="range" min="0" max="100" step="1" value="0" aria-label="GeoJSON 단순화 강도">
+        <label class="check-line"><input type="checkbox" id="gjShow" checked> 지도에 경량화 결과 미리 보기</label>
+        <div class="btn-row">
+          <button type="button" id="gjDownload" class="btn primary">경량 GeoJSON 다운로드</button>
+          <button type="button" id="gjClear" class="btn">지우기</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- ③ 스토리 발표 -->
+    <aside id="panel-story" class="side-panel tab-panel hidden" aria-label="스토리 발표 패널">
+      <div class="panel-head">
+        <h2>스토리 발표</h2>
+        <span class="panel-sub">StoryMapJS 스타일 · 장소별 사진·설명</span>
+      </div>
+
+      <section class="p-sec">
+        <label class="field-label" for="storyTitle">스토리 제목</label>
+        <input id="storyTitle" class="input" type="text" placeholder="예: 교동도 현장학습 코스">
+        <div class="btn-row">
+          <button type="button" id="btnStorySample" class="btn">교동도 샘플 복원</button>
+          <button type="button" id="btnStoryNew" class="btn">새 스토리</button>
+        </div>
+        <p id="storySaveMsg" class="p-note hidden"></p>
+      </section>
+
+      <section class="p-sec">
+        <div class="field-label">거점 카드 <span id="storyCount" class="muted"></span></div>
+        <div id="storyList" class="story-list"></div>
+        <button type="button" id="btnStoryAdd" class="btn btn-wide">＋ 거점 추가</button>
+        <p class="p-note">순서(↑↓)를 바꾸면 발표 순서와 지도 경로가 함께 바뀝니다. 카드를 누르면 지도가 그 곳으로 날아갑니다.</p>
+      </section>
+
+      <section class="p-sec hidden" id="storyEditor">
+        <div class="field-label">선택한 거점 편집</div>
+        <label class="in-label" for="stName">장소 이름</label>
+        <input id="stName" class="input" type="text" placeholder="예: 대룡시장">
+        <div class="two-col">
+          <div>
+            <label class="in-label" for="stLat">위도</label>
+            <input id="stLat" class="input" type="number" step="0.0001" placeholder="37.7803">
+          </div>
+          <div>
+            <label class="in-label" for="stLng">경도</label>
+            <input id="stLng" class="input" type="number" step="0.0001" placeholder="126.2809">
+          </div>
+        </div>
+        <button type="button" id="stPick" class="btn btn-wide">지도 클릭으로 위치 지정</button>
+        <label class="in-label" for="stDesc">설명</label>
+        <textarea id="stDesc" class="input" rows="4" placeholder="이 장소에서 무엇을 보고, 왜 중요한가요?"></textarea>
+        <label class="in-label" for="stFeature">특징·키워드</label>
+        <input id="stFeature" class="input" type="text" placeholder="예: 실향민의 고향 기억 · 옛 시장 골목">
+        <label class="in-label" for="stSourceName">출처 이름</label>
+        <input id="stSourceName" class="input" type="text" placeholder="예: 인천광역시관광협의회">
+        <label class="in-label" for="stSourceUrl">출처 링크(URL)</label>
+        <input id="stSourceUrl" class="input" type="url" placeholder="https://…">
+        <label class="in-label" for="stImageUrl">사진 URL</label>
+        <input id="stImageUrl" class="input" type="url" placeholder="https://… (비워 두면 아래 파일 업로드)">
+        <label class="btn file-btn full">사진 파일 올리기 (자동 축소 저장)<input type="file" id="stImageFile" accept="image/*" hidden></label>
+        <div class="img-preview-row">
+          <img id="stImgPreview" class="hidden" alt="스토리 사진 미리보기">
+          <span id="stImgNone" class="muted">사진 없음</span>
+          <button type="button" id="stImgClear" class="btn small">사진 지우기</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- ① 타임라인 + 그래프 -->
+    <section id="timelinePanel" class="bottom-panel" aria-label="타임라인과 연도별 그래프">
+      <div class="tl-top">
+        <button type="button" id="btnPlay" class="btn primary play-btn">▶ 재생</button>
+        <div class="tl-year">
+          <span id="yearLabel" class="tl-year-num">2021</span>
+          <span id="yearMeta" class="tl-year-meta"></span>
+        </div>
+        <div class="tl-chart-wrap"><canvas id="yearChart" aria-label="연도별 합계 막대 그래프"></canvas></div>
+      </div>
+      <div class="tl-slider-row">
+        <input type="range" id="yearSlider" class="range" min="0" max="0" step="1" value="0" aria-label="시기 선택 타임라인">
+        <div id="yearTicks" class="tl-ticks"></div>
+      </div>
+    </section>
+
+    <!-- ③ 스토리 카드 -->
+    <section id="storyCard" class="story-card hidden" aria-label="스토리 거점 카드">
+      <button type="button" id="scClose" class="icon-btn sc-close" aria-label="카드 닫기">✕</button>
+      <div class="sc-img-wrap">
+        <img id="scImg" class="hidden" alt="">
+        <div id="scImgEmpty" class="sc-img-empty">사진 없음</div>
+        <div id="scImgCredit" class="sc-img-credit hidden"></div>
+      </div>
+      <div class="sc-body">
+        <div class="sc-top"><span id="scCounter" class="sc-counter">거점 1 / 3</span></div>
+        <h3 id="scName">거점 이름</h3>
+        <p id="scDesc" class="sc-desc"></p>
+        <p id="scFeature" class="sc-feature hidden"></p>
+        <a id="scSource" class="link-btn hidden" target="_blank" rel="noopener"></a>
+        <div class="sc-nav">
+          <button type="button" id="scPrev" class="btn">← 이전</button>
+          <button type="button" id="scPlay" class="btn primary">▶ 발표 재생</button>
+          <button type="button" id="scNext" class="btn">다음 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 지역 브리핑 패널 -->
+    <aside id="briefing" class="briefing hidden" aria-label="지역 공식 브리핑" aria-live="polite"></aside>
+  </main>
+
+  <!-- 표 붙여넣기 모달 -->
+  <div id="modalPaste" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pasteTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="pasteTitle">표 붙여넣기</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalPaste" aria-label="닫기">✕</button>
+      </div>
+      <p class="p-note">엑셀·구글 시트에서 복사한 표를 그대로 붙여넣으세요(탭 또는 쉼표 구분). 첫 줄은 열 이름이어야 합니다.</p>
+      <textarea id="pasteText" class="input mono" rows="9" placeholder="연도,출발,도착,값&#10;2021,신의주,단둥,100&#10;2022,신의주,단둥,122"></textarea>
+      <div class="btn-row right">
+        <button type="button" class="btn" data-close-modal="modalPaste">취소</button>
+        <button type="button" id="pasteApply" class="btn primary">분석에 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 공공데이터포털 연동 설정 모달 -->
+  <div id="modalKeys" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="keysTitle">
+    <div class="modal wide">
+      <div class="modal-head">
+        <h3 id="keysTitle">공공데이터포털(data.go.kr) 확장 연동 설정</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalKeys" aria-label="닫기">✕</button>
+      </div>
+      <p class="p-note">나중에 공공 API를 붙일 때 쓸 <b>인증키</b>를 여기에 보관할 수 있습니다. <b>키는 이 브라우저의 localStorage에만 저장되며 어떤 서버로도 전송되지 않습니다.</b> 지금은 키 없이도 앱의 모든 핵심 기능이 그대로 동작합니다.</p>
+      <div class="key-grid">
+        <label class="in-label" for="keyDataGoKr">공공데이터포털(data.go.kr) 인증키</label>
+        <input id="keyDataGoKr" class="input mono" type="password" autocomplete="off" placeholder="일반 인증키 (Encoding/Decoding)">
+        <label class="in-label" for="keyKosis">KOSIS 국가통계포털 인증키</label>
+        <input id="keyKosis" class="input mono" type="password" autocomplete="off" placeholder="kosis.kr/openapi 인증키">
+        <label class="in-label" for="keyEcos">한국은행 ECOS 인증키</label>
+        <input id="keyEcos" class="input mono" type="password" autocomplete="off" placeholder="ecos.bok.or.kr/api 인증키">
+        <label class="in-label" for="keyLaw">open.law.go.kr (법령정보) 인증키</label>
+        <input id="keyLaw" class="input mono" type="password" autocomplete="off" placeholder="open.law.go.kr 인증키(선택)">
+      </div>
+      <div class="btn-row">
+        <button type="button" id="keySave" class="btn primary">이 브라우저에 저장</button>
+        <button type="button" id="keyClear" class="btn danger">저장된 키 지우기</button>
+        <span id="keyStatus" class="saved-note"></span>
+      </div>
+      <div class="cors-note">
+        <b>참고 · 브라우저 직접 호출(CORS) 안내</b>
+        <p>공공데이터포털 OpenAPI는 대부분 다른 도메인(브라우저)에서의 직접 호출을 허용하지 않습니다. 그래서 이 버전에서는 인증키를 <b>이 브라우저에 보관·확인</b>만 하고, 실제 호출은 다음 버전의 <b>서버 중계 프록시</b>(Netlify Function 등)를 붙여 연결하도록 확장 슬롯만 마련해 두었습니다. 발급받은 키는 아래 공식 신청 페이지에서 확인하세요.</p>
+      </div>
+      <div class="field-label">공식 신청·발급 페이지</div>
+      <div id="keyLinks" class="key-links"></div>
+    </div>
+  </div>
+
+  <script src="vendor/maplibre-gl.js"></script>
+  <script src="vendor/papaparse.min.js"></script>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="vendor/turf.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
