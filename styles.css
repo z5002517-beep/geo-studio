@@ -462,7 +462,7 @@ html[data-theme="dark"] .sc-close { background: rgba(15, 23, 42, 0.85); color: #
   #placeSearch { width: 190px; }
 }
 @media (max-width: 960px) {
-  :root { --side-w: auto; --brief-w: 0px; --top-h: 52px; --dock-h: 46px; --tl-m: calc(73px + env(safe-area-inset-bottom)); }
+  :root { --side-w: auto; --brief-w: 0px; --top-h: 52px; --dock-h: 46px; --lift: 54px; --tl-m: calc(125px + env(safe-area-inset-bottom)); }
 
   /* ── 상단바: 한 줄 슬림 바 (약 52px) ─────────────────── */
   #topbar {
@@ -508,7 +508,7 @@ html[data-theme="dark"] .sc-close { background: rgba(15, 23, 42, 0.85); color: #
   .map-tool .mt-label { display: none; }
   .maplibregl-ctrl-top-right, #app.briefing-open .maplibregl-ctrl-top-right { top: 6px; right: 6px; }
   .maplibregl-ctrl-bottom-right,
-  #app[data-tab="analysis"] .maplibregl-ctrl-bottom-right { bottom: calc(var(--dock-h) + 14px) !important; right: 6px; }
+  #app[data-tab="analysis"] .maplibregl-ctrl-bottom-right { bottom: calc(var(--dock-h) + var(--lift) + 12px) !important; right: 6px; }
   #app.briefing-open .maplibregl-ctrl-bottom-right { display: none; }
   #app.sheet-open .maplibregl-ctrl-bottom-right { display: none; }
 
@@ -543,7 +543,8 @@ html[data-theme="dark"] .sc-close { background: rgba(15, 23, 42, 0.85); color: #
   #app.sheet-open #timelinePanel:not(.hidden) {
     display: flex; position: absolute; left: 0; right: 0; bottom: 0; z-index: 25;
     border-radius: 0; border-left: none; border-right: none; border-bottom: none;
-    padding: 6px 12px calc(8px + env(safe-area-inset-bottom)); gap: 4px;
+    /* 하단 60px는 Netlify 배지(무료 플랜, 우하단 고정) 자리로 비워 둔다 */
+    padding: 6px 12px calc(60px + env(safe-area-inset-bottom)); gap: 4px;
   }
   #app.sheet-open #timelinePanel .tl-top { gap: 8px; }
   .tl-chart-wrap { height: 34px; min-width: 0; }
@@ -557,7 +558,7 @@ html[data-theme="dark"] .sc-close { background: rgba(15, 23, 42, 0.85); color: #
   /* ── 하단 독: 초슬림 타임라인 재생 + 패널 핸들 ───────────── */
   .mobile-dock {
     display: flex; position: absolute; left: 8px; right: 8px;
-    bottom: calc(8px + env(safe-area-inset-bottom)); height: var(--dock-h);
+    bottom: calc(8px + var(--lift) + env(safe-area-inset-bottom)); height: var(--dock-h);
     align-items: center; gap: 6px; padding: 0 6px;
     background: var(--panel); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--border); border-radius: 999px; box-shadow: var(--shadow); z-index: 19;
@@ -582,13 +583,13 @@ html[data-theme="dark"] .sc-close { background: rgba(15, 23, 42, 0.85); color: #
   /* ── 브리핑: 모바일에서는 하단 시트로 ────────────────────── */
   .briefing {
     left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 62dvh; z-index: 40;
-    border-radius: 16px 16px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0; padding: 14px 14px calc(60px + env(safe-area-inset-bottom));
     box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.2);
   }
 
   /* ── 스토리 카드: 하단 컴팩트 카드(최대 36dvh) + 접기 ──────── */
   .story-card {
-    left: 8px; right: 8px; top: auto; bottom: calc(var(--dock-h) + 16px + env(safe-area-inset-bottom));
+    left: 8px; right: 8px; top: auto; bottom: calc(var(--dock-h) + var(--lift) + 16px + env(safe-area-inset-bottom));
     transform: none; width: auto; max-height: 36dvh; border-radius: 14px; z-index: 23;
   }
   #app.sheet-open .story-card { display: none; }

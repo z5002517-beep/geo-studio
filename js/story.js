@@ -206,7 +206,7 @@ function renderCard() {
 // 모바일에서는 하단 컴팩트 카드·독을 피해 거점 마커가 위쪽 지도 영역 가운데에 오도록 패딩을 준다
 function mobileFlyPadding() {
   if (window.innerWidth >= 960) return null;
-  return { top: 26, bottom: Math.round(window.innerHeight * 0.45), left: 24, right: 24 };
+  return { top: 20, bottom: Math.round(window.innerHeight * 0.51), left: 24, right: 24 };
 }
 
 function selectStop(i, fly = true) {
