@@ -403,10 +403,11 @@ function fitToDataset(silent) {
   try {
     const narrow = window.innerWidth < 960;
     map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {
+      // 모바일: 상단(작은 예시 배지) · 하단(하단 독) 높이만 비우고 지도 대부분을 데이터에 쓴다
       padding: narrow
-        ? { top: 150, bottom: Math.round(window.innerHeight * 0.56), left: 24, right: 24 }
+        ? { top: 28, bottom: 66, left: 14, right: 14 }
         : { top: 70, bottom: 230, left: 380, right: 60 },
-      maxZoom: narrow ? 4.6 : 5.6,
+      maxZoom: narrow ? 5.0 : 5.6,
       duration: silent ? 0 : 900
     });
   } catch (e) { /* 무시 */ }
@@ -601,6 +602,16 @@ function makeChart() {
       }
     }
   });
+  applyChartDensity();
+}
+
+// 모바일에서는 차트를 30여 px 스파크라인으로 쓰므로 축 눈금을 숨긴다
+function applyChartDensity() {
+  if (!chart) return;
+  const narrow = window.innerWidth < 960;
+  chart.options.scales.x.ticks.display = !narrow;
+  chart.options.scales.y.ticks.display = !narrow;
+  chart.options.scales.y.grid.display = !narrow;
 }
 
 function updateChartHighlight() {
@@ -746,6 +757,19 @@ export function initAnalysis() {
 export function onAnalysisTabShown() {
   applyVisibility();
   if (chart) chart.resize();
+}
+
+// 모바일: 시트를 열거나 화면 방향이 바뀔 때 지도·차트 크기를 다시 맞춘다
+export function refitAnalysis() {
+  const map = appState.map;
+  if (!map) return;
+  map.resize();
+  fitToDataset(true);
+  if (chart) {
+    applyChartDensity();
+    chart.resize();
+    chart.update('none');
+  }
 }
 
 export function analysisPasteData(text, label) {

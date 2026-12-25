@@ -7,7 +7,7 @@ import {
 import {
   initBriefing, openHub, openGeneric, closeBriefing, fetchWikiCoordinates
 } from './briefing.js';
-import { initAnalysis, onAnalysisTabShown, analysisPasteData, syncAnalysisVisibility } from './analysis.js';
+import { initAnalysis, onAnalysisTabShown, analysisPasteData, syncAnalysisVisibility, refitAnalysis } from './analysis.js';
 import {
   initWorkspace, onWorkspaceTabShown, leaveWorkspace, syncWorkspaceVisibility
 } from './draw.js';
@@ -18,10 +18,10 @@ const $ = (id) => document.getElementById(id);
 // ── 탭 전환 ─────────────────────────────────────────────────
 function switchTab(tab) {
   if (appState.tab === tab) return;
-  if (appState.tab === 'workspace') leaveWorkspace();
-  if (appState.tab === 'story') leaveStory();
-
+  const prev = appState.tab;
   appState.tab = tab;
+  if (prev === 'workspace') leaveWorkspace();
+  if (prev === 'story') leaveStory();
   closeBriefing();
   clearSearchMarker();
 
@@ -37,6 +37,8 @@ function switchTab(tab) {
   $('timelinePanel').classList.toggle('hidden', tab !== 'analysis');
   syncAnalysisVisibility();
   syncWorkspaceVisibility();
+  setSheetOpen(false);
+  syncDock();
 
   if (tab === 'analysis') onAnalysisTabShown();
   if (tab === 'workspace') onWorkspaceTabShown();
@@ -111,6 +113,7 @@ async function runSearch(q) {
 
 async function chooseSearchResult(r) {
   hideSearchResults();
+  if (isMobileLayout()) closeSearchOverlay();
   if (!r) return;
   if (r.kind === 'hub') {
     const hub = hubById(r.id);
@@ -145,7 +148,7 @@ function bindSearch() {
         }
       }
     }
-    if (e.key === 'Escape') { hideSearchResults(); input.blur(); }
+    if (e.key === 'Escape') { hideSearchResults(); input.blur(); if (isMobileLayout()) closeSearchOverlay(); }
   });
   $('searchResults').addEventListener('click', (e) => {
     const it = e.target.closest('.sr-item');
@@ -217,6 +220,133 @@ function bindModals() {
   Object.values(fields).forEach((id) => $(id).addEventListener('change', saveKeys));
 }
 
+// ── 모바일 하단 시트·독 (≤960px) ──────────────────────────
+const mqMobile = window.matchMedia('(max-width: 960px)');
+const isMobileLayout = () => mqMobile.matches;
+
+const DOCK_LABELS = { analysis: '데이터·그래프', workspace: '그리기 도구·메모', story: '스토리 편집·거점' };
+
+function setSheetOpen(open) {
+  const app = $('app');
+  const on = !!open && isMobileLayout();
+  if (on === app.classList.contains('sheet-open')) return;
+  app.classList.toggle('sheet-open', on);
+  $('dockHandle').setAttribute('aria-expanded', on ? 'true' : 'false');
+  if (on) {
+    closeSearchOverlay();
+    if (appState.tab === 'analysis') {
+      // 시트 하단 타임라인이 보이게 된 뒤 차트 크기 재조정
+      onAnalysisTabShown();
+      setTimeout(() => { if (appState.tab === 'analysis') onAnalysisTabShown(); }, 280);
+    }
+  }
+}
+
+function closeSearchOverlay() {
+  $('topbar').classList.remove('search-open');
+  $('btnSearchToggle').setAttribute('aria-expanded', 'false');
+  hideSearchResults();
+}
+
+function openSearchOverlay() {
+  $('topbar').classList.add('search-open');
+  $('btnSearchToggle').setAttribute('aria-expanded', 'true');
+  setSheetOpen(false);
+  setTimeout(() => { $('placeSearch').focus(); }, 30);
+}
+
+function syncDock() {
+  const tab = appState.tab;
+  const label = $('dockLabel');
+  if (label) label.textContent = DOCK_LABELS[tab] || '패널 열기';
+  const handle = $('dockHandle');
+  if (handle) handle.setAttribute('aria-controls', 'panel-' + tab);
+  const year = $('dockYear');
+  if (year) year.textContent = ($('yearLabel') || {}).textContent || '';
+  const play = $('dockPlay');
+  if (play) play.textContent = ($('btnPlay') && $('btnPlay').textContent.indexOf('⏸') === 0) ? '⏸' : '▶';
+}
+
+function enhancePanelsForMobile() {
+  document.querySelectorAll('.side-panel').forEach((p) => {
+    if (p.querySelector('.sheet-grab')) return;
+    const grab = document.createElement('div');
+    grab.className = 'sheet-grab';
+    grab.setAttribute('aria-hidden', 'true');
+    p.insertBefore(grab, p.firstChild);
+    const head = p.querySelector('.panel-head');
+    if (head) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sheet-close';
+      btn.setAttribute('data-sheet-close', '');
+      btn.setAttribute('aria-label', '패널 접기');
+      btn.textContent = '접기 ▼';
+      btn.addEventListener('click', () => setSheetOpen(false));
+      head.appendChild(btn);
+    }
+  });
+}
+
+function initMobile() {
+  enhancePanelsForMobile();
+  syncDock();
+
+  $('dockHandle').addEventListener('click', () => {
+    setSheetOpen(!$('app').classList.contains('sheet-open'));
+  });
+  $('dockPlay').addEventListener('click', () => {
+    const b = $('btnPlay');
+    if (b) b.click();
+    setTimeout(syncDock, 0);
+  });
+
+  $('btnSearchToggle').addEventListener('click', () => {
+    if ($('topbar').classList.contains('search-open')) closeSearchOverlay();
+    else openSearchOverlay();
+  });
+
+  // 스토리 목록에서 거점을 고르면 시트를 접어 하단 카드·지도가 보이게 한다
+  $('storyList').addEventListener('click', (e) => {
+    if (isMobileLayout() && e.target.closest('.story-item') && !e.target.closest('[data-act]')) setSheetOpen(false);
+  });
+
+  // 지도 탭 → 시트 접기 (그리기 도구 사용 중에는 유지)
+  const map = appState.map;
+  if (map) {
+    map.on('click', () => {
+      if (!isMobileLayout()) return;
+      if ($('topbar').classList.contains('search-open')) closeSearchOverlay();
+      if (!$('app').classList.contains('sheet-open')) return;
+      if (appState.tab === 'workspace') {
+        const active = document.querySelector('#wsTools .tool-btn.active');
+        if (active && active.dataset.tool !== 'select') return;
+      }
+      setSheetOpen(false);
+    });
+  }
+
+  // 타임라인 재생·연도 변화를 독에 동기화
+  const syncObserver = new MutationObserver(syncDock);
+  ['yearLabel', 'btnPlay'].forEach((id) => {
+    const el = $(id);
+    if (el) syncObserver.observe(el, { childList: true, characterData: true, subtree: true });
+  });
+
+  // 화면 회전·리사이즈 → 지도 크기와 분석 화면 맞춤 재조정
+  let rzTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(rzTimer);
+    rzTimer = setTimeout(() => {
+      if (!appState.map) return;
+      appState.map.resize();
+      if (isMobileLayout() && appState.tab === 'analysis') refitAnalysis();
+    }, 200);
+  });
+  const onMq = () => { if (!isMobileLayout()) setSheetOpen(false); else syncDock(); };
+  if (mqMobile.addEventListener) mqMobile.addEventListener('change', onMq);
+}
+
 // ── 초기화 ──────────────────────────────────────────────────
 function init() {
   createMap();
@@ -259,12 +389,15 @@ function init() {
 
   bindSearch();
   bindModals();
+  initMobile();
 
   // 브리핑 패널이 열릴 때 레이아웃 클래스 맞춤
   const app = $('app');
   const obs = new MutationObserver(() => {
-    app.classList.toggle('briefing-open', !$('briefing').classList.contains('hidden'));
+    const briefOpen = !$('briefing').classList.contains('hidden');
+    app.classList.toggle('briefing-open', briefOpen);
     app.classList.toggle('story-card-open', !$('storyCard').classList.contains('hidden'));
+    if (briefOpen && isMobileLayout()) setSheetOpen(false);
   });
   obs.observe($('briefing'), { attributes: true, attributeFilter: ['class'] });
   obs.observe($('storyCard'), { attributes: true, attributeFilter: ['class'] });

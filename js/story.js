@@ -203,13 +203,19 @@ function renderCard() {
   $('scPlay').textContent = playing ? '⏸ 일시정지' : '▶ 발표 재생';
 }
 
+// 모바일에서는 하단 컴팩트 카드·독을 피해 거점 마커가 위쪽 지도 영역 가운데에 오도록 패딩을 준다
+function mobileFlyPadding() {
+  if (window.innerWidth >= 960) return null;
+  return { top: 26, bottom: Math.round(window.innerHeight * 0.45), left: 24, right: 24 };
+}
+
 function selectStop(i, fly = true) {
   if (!story.stops.length) { activeIdx = -1; renderList(); renderEditor(); renderCard(); return; }
   const idx = Math.max(0, Math.min(story.stops.length - 1, i));
   activeIdx = idx;
   const s = story.stops[idx];
   if (fly && Number.isFinite(s.lat) && Number.isFinite(s.lng)) {
-    appState.map.flyTo({ center: [s.lng, s.lat], zoom: 11.2, speed: 0.9, curve: 1.4, essential: true });
+    flyTo(s.lng, s.lat, 11.2, mobileFlyPadding());
   }
   renderList();
   renderEditor();
@@ -426,7 +432,7 @@ export function onStoryTabShown() {
   renderEditor();
   renderCard();
   const s = story.stops[activeIdx];
-  if (s && Number.isFinite(s.lat) && Number.isFinite(s.lng)) flyTo(s.lng, s.lat, 10.8);
+  if (s && Number.isFinite(s.lat) && Number.isFinite(s.lng)) flyTo(s.lng, s.lat, 10.8, mobileFlyPadding());
 }
 
 export function leaveStory() {

@@ -189,9 +189,11 @@ export function setHubSelected(id) {
   });
 }
 
-export function flyTo(lng, lat, zoom = 6.2) {
+export function flyTo(lng, lat, zoom = 6.2, padding = null) {
   if (!appState.map) return;
-  appState.map.flyTo({ center: [lng, lat], zoom, speed: 0.9, curve: 1.35, essential: true });
+  const opts = { center: [lng, lat], zoom, speed: 0.9, curve: 1.35, essential: true };
+  if (padding) opts.padding = padding;
+  appState.map.flyTo(opts);
 }
 
 export function resetView() {
